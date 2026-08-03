@@ -1,0 +1,4 @@
+---
+topic: adb-free-mongo-api-wrong-documented-cert
+---
+- [gotcha] The ADB-Free container (adb-free:latest-26ai) generates two self-signed certificates: adb_container.cert (database) and /u01/ords/self-signed.crt (ORDS, which fronts the Mongo API on port 27017). Oracle's README documents importing adb_container.cert, but port 27017 actually presents the ORDS cert. Because both certs carry the same subject DN, a Java client that imports the documented (wrong) cert fails with 'PKIX path validation failed: signature check failed' instead of a clean unknown-CA error, making it look like the correct cert was already imported. Verify what the listener actually presents with: openssl s_client -connect <host>:27017 | openssl x509. #mongodb-api #adb-free #tls #ords #certificates (verified: 2026-08-13)

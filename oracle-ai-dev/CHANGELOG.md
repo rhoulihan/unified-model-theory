@@ -1,0 +1,119 @@
+# Changelog
+
+## 0.4.1 — 2026-08-10
+
+- **Fixed the `grep -q` pipefail race** in the shell helpers: an
+  early-exiting `grep -q` consumer SIGPIPE'd the still-writing producer,
+  and `set -o pipefail` reported the successful match as a failure — an
+  intermittent false `ASSERT:FAIL` in `create-plugin-user.sh`,
+  `enable-mongo-api.sh`, `verify-change-streams.sh`, and `sql_success`.
+  All four sites now capture-then-match (the doctrine 0.4.0 documented
+  for podman readiness loops), with a deterministic slow-tail regression
+  test.
+- Nightly live tier: job ceiling 60 → 120 minutes (a slow-infrastructure
+  morning ran pass 1 alone to 59 minutes and starved pass 2), both
+  passes report `--durations=10`.
+
+## 0.4.0 — 2026-08-09
+
+- **New operating principle §21 — capture learnings at the moment of
+  confirmation.** The injected corpus (now 24 principles) tells the agent
+  to append evidence-graded entries (exact versions, verbatim ORA codes,
+  what did not work, UNVERIFIED/docs-status flags) to the project's
+  `.oracle-ai-dev/lessons.md` the moment a finding is confirmed, with
+  user-gated review and an upstream contribution path — never direct
+  skill edits. The §D non-overridable principles renumber to §22–§24.
+- **Eleven measured additions and corrections from the mongora parity
+  work** (all live-verified on Free 23.26.2 + ORDS): the post-migration
+  cutover gate is a `$type`-per-field differential against a reference
+  mongod, never an eyeball (BSON types with no Oracle JSON scalar read
+  back intact but answer `$type` differently); bespoke ODPI-C loaders
+  lose numeric type tags — use the documented loader; `$jsonSchema`
+  *validators* get a real Oracle target with three lossy-translation
+  traps (warn→reject, untranslated draft-4 keywords, `extendedType` vs
+  JSON-text scalars); connect failure signatures (MONGO-3032 slow-hang
+  without `loadBalanced=true`; shared-port 27017 mistargeting);
+  `ORDS.ENABLE_SCHEMA` cannot run from the DB container's init scripts;
+  `DBMS_SODA.DROP_COLLECTION` is a function (PLS-00221 with exit 0 —
+  cleanup scripts must assign and verify); slim/lite images strip Oracle
+  Text (ORA-29833 is packaging, not product); DBMS_SODA `SAVE` raises
+  ORA-03001 outright; collection-table anatomy (EMBEDDED_OID `RESID` PK
+  — no separate `_id` index); readiness-loop capture-then-match (grep -q
+  + pipefail spins forever).
+
+## 0.3.0 — 2026-08-04
+
+The MongoDB API skill absorbs an SME review round and a fact-checked
+research pass, reorganized along seven topic areas.
+
+- **Seven-topic reorganization** of `mongodb-api-dev` (ORDS deployment ·
+  ADB Serverless · ADB Dedicated/Cloud@Customer · developer surface ·
+  performance diagnosis · migration · assessment), with four new
+  references: `adb-serverless.md`, `adb-dedicated.md`, `users-auth.md`,
+  `performance.md`, `assessment.md` — plus SME-contributed
+  `reverse-translation.md` (generated SQL → originating Mongo command)
+  and `access-logging.md` (record families and field guide, documented
+  fields only).
+- **Verified-facts pass** (25/25 claims confirmed against primary Oracle
+  docs): concrete ORDS pool-tuning values, version floors incl. a
+  primary-doc conflict, minimum driver table, 26ai-vs-19c feature gating
+  (the silent 19c `createIndexes` no-op), the `$native`/MONITOR
+  diagnosis path, ADB-S enablement and privilege facts, documented
+  migration flags. Topics the docs leave open are shipped as explicit
+  gaps, not inferences.
+
+## 0.2.0 — 2026-08-03
+
+The measured election grows from four designs to seven, gains four storage
+dimensions, and the plugin learns to carry its own operating principles.
+
+### The measured optimizer
+- **Two new designs**: `hybrid` (a relational core + one JSON flex column
+  per entity on its own lane, the flex column emitted with an enforced
+  `JSON (OBJECT LIMIT n)` inline guarantee) and `summary` (declared
+  `REFRESH FAST ON COMMIT` aggregate materialized views over a relational
+  lane, with maintenance measured and charged to the write cells). Both
+  auto-nominated by heuristic; the walk is now document → single
+  collection → hybrid → duality → summary → relational.
+- **Four per-entity storage dimensions**, probe-grounded and live-verified:
+  `partition` (interval / auto_list / hash, `--no-partition`),
+  `organization: "index"` (IOT with an unconditional OVERFLOW segment,
+  `--no-iot`), `compress: "advanced"` (`--no-compress`), and the hybrid
+  flex limit (`--flex-limit` / `--no-flex-limit`). Engine-rejected
+  combinations are refused at validation time naming the ORA they prevent.
+- **Three new report disclosures**: `decided by:` (point-read-decided
+  margins carry to Exadata-class deployments; scan-decided ones are
+  environment-conditional), `!! PROVISIONAL` (a deciding cell answered
+  fewer rows than the pattern's declared `expect_rows`), and
+  `SUMMARY MAINTENANCE` (per-write-pattern deltas, bias disclosed).
+
+### Local knowledge (agent tier)
+- The `.oracle-ai-dev/` project store (`standards.md` governs,
+  `lessons.md` informs), a shipped 23-principle operating corpus, a
+  one-time gap-fill at the router recording adopt/decline decisions as
+  `category: process` standards, precedence with three non-overridable
+  carve-outs, and superpowers companion skills as soft dependencies with
+  inline fallbacks. The compiled `standards.json` tier remains spec'd.
+
+### Skills & docs
+- New modeling references: `storage-mechanics.md`,
+  `operating-principles.md`, `local-knowledge.md`.
+- MongoDB API deep-dive: new `enable-configure.md` (ORDS config surface,
+  TLS ladder and pool caveat, deployment topology and pool sizing, ADB
+  private-endpoint access) and `sql-stage.md` (the `$sql` stage in full —
+  binds, mid-pipeline `input`, the sole-stage DDL bridge, plan visibility
+  via `explain()`).
+- Documentation refreshed end to end (README, architecture, walkthrough,
+  reference docs, the how-it-works figure).
+
+### Reliability
+- The nightly live tier runs as two serialized passes under a
+  lint-enforced `shared_container` contract (fixes the container-name
+  race); 768 offline tests, 57 live-gated.
+
+## 0.1.0 — 2026-07
+
+Initial release: 12 dual-platform skills (Claude Code + Codex), the
+four-design measured election with equivalence and noise gates, the
+generated data layer in five languages, the bundled SQLcl MCP server, and
+the self-provisioning 26ai Free container stack.

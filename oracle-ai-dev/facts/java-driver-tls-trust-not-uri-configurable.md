@@ -1,0 +1,4 @@
+---
+topic: java-driver-tls-trust-not-uri-configurable
+---
+- [gotcha] In the MongoDB Java driver, certificate trust cannot be relaxed via connection-string options: tlsInsecure=true only disables hostname verification (SSLHandshakeException PKIX path building failed still occurs against a self-signed cert), and tlsAllowInvalidCertificates is not a Java driver option — it produces one WARN log line and is otherwise silently ignored. Trust must come from a TrustManager/trust store or a custom SSLContext (applyToSslSettings; on the reactive+Netty transport, via NettyTransportSettings instead). Verified against Oracle's Mongo API (ORDS 26.2.2 and the adb-free:latest-26ai container) on drivers 4.11.1, 5.3.1, and 5.5.1 — Node.js, PyMongo, and mongosh do not share this restriction. #mongodb-api #java-driver #tls #connection-string (verified: 2026-08-13)
