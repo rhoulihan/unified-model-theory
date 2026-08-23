@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.5.0 — 2026-08-23
+
+The plugin becomes a mneme knowledge repo, and a customer migration engagement
+plus two follow-on sessions add a batch of measured findings.
+
+### Fixed
+- **SQLcl unpacked into a directory literally named `${CLAUDE_PLUGIN_DATA}`.**
+  Claude Code substitutes `${...}` in `.mcp.json` only when the repo runs as an
+  INSTALLED plugin; opened as a plain project the placeholder arrives verbatim,
+  so `ensure-sqlcl.sh` saw a non-empty value, never fired its `:-` fallback, and
+  installed into a bogus path.
+
+### Knowledge — MongoDB API
+- **The Java driver cannot relax certificate trust from the connection string.**
+  `tlsInsecure=true` relaxes host-name checking only, and
+  `tlsAllowInvalidCertificates` is not a Java option at all (one WARN, then the
+  certificate is still validated). Trust must come from a `TrustManager` or a
+  custom `SSLContext`. Verified on drivers 4.11.1 / 5.3.1 / 5.5.1 against ORDS
+  26.2.2 and the ADB-Free container.
+- **ADB-Free ships two certificates and the documented one is wrong for port
+  27017.** The Mongo API is ORDS-fronted, so it presents
+  `/u01/ords/self-signed.crt`, not the README's `adb_container.cert`. Both carry
+  the same subject DN, so importing the documented one fails
+  `PKIX path validation failed: signature check failed` rather than a clean
+  unknown-CA error.
+- **TLS can be turned off on the ADB-Free container** — undocumented but real:
+  the ORDS CLI ships in the image. This corrects a claim in 0.4.x that said it
+  could not. The setting **does not take effect until ORDS restarts, in both
+  directions**, and a client that keeps `tls=true` against the plaintext
+  listener hangs rather than failing fast.
+- `$strLenCP` / `$strLenBytes` are unsupported while the rest of the string
+  family works; `$sql` with `LENGTH()` is the bridge.
+- Implicit database creation works, but only for a user holding CREATE / ALTER /
+  DROP USER — the first behavioural difference a migrating app meets.
+- Schema-level supplemental logging turns implicit schema creation into
+  ORA-00600, which is exactly the configuration a GoldenGate target carries.
+
+### Knowledge — SODA and tooling
+- New `oracle-ai-dev/references/sqlplus-scripting.md`: the `&`-consumes-the-next
+  -script-line trap (`SET DEFINE OFF` is the only guard), `SET MARKUP CSV`
+  silently swallowing rows on a LONG column, and the sqlplus pipe deadlock being
+  driven by script size rather than response size.
+- SODA: collection names collide on a case-folded PUBLIC synonym (ORA-00955),
+  and `USER_SODA_COLLECTIONS` has no `SCHEMA_NAME` column — it is
+  `OBJECT_SCHEMA` (ORA-00904).
+
+### Knowledge pipeline
+- The repo is now a mneme knowledge plugin: `MNEME.md` scope charter, a
+  `knowledge-index` skill, a `facts/` capture path, and a validate workflow
+  (knowledge lint + secret scan) on every push. Facts captured during work are
+  reviewed, then filed into the skill whose work they belong to.
+
 ## 0.4.1 — 2026-08-10
 
 - **Fixed the `grep -q` pipefail race** in the shell helpers: an

@@ -1,6 +1,6 @@
 {
   "name": "oracle-ai-dev",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Guided zero-to-app development on Oracle AI Database 26ai Free, bundling Oracle SQLcl's MCP server.",
   "skills": "./skills/",
   "mcpServers": {

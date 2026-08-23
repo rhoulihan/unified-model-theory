@@ -1,6 +1,6 @@
 {
   "name": "oracle-ai-dev",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Guided zero-to-app development on Oracle AI Database 26ai Free: setup, converged data modeling (UMT), document/vector/RAG paths, and a measure-driven tuning loop — bundling Oracle SQLcl's MCP server.",
   "author": { "name": "Rick Houlihan" },
   "license": "UPL-1.0",
