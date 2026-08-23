@@ -70,7 +70,10 @@ MongoDB API, REST) are reachable before declaring done.
 
 ## Free limits & gotchas
 See [free limits](references/free-limits.md) and, for podman hosts,
-[podman](references/podman.md).
+[podman](references/podman.md). When you are driving the database from a script or an
+agent rather than a terminal, read
+[SQL*Plus scripting](references/sqlplus-scripting.md) first — substitution, CSV markup
+and stdin buffering each fail silently there.
 
 ## Sources
 - Oracle AI Database Free container — https://container-registry.oracle.com/ords/ocr/ba/database/free

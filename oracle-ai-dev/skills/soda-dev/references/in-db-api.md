@@ -45,6 +45,25 @@ Query with QBE: `coll.FIND().FILTER('{"rating": {"$gte": 4}}').GET_CURSOR`.
   deliberately.
 - QBE supports the operator set (`$eq`..`$regex`, `$and`/`$or`, `$orderby`, spatial,
   `$contains`) but **not aggregation** — for pipelines use SQL/JSON or the Mongo API.
+- **Never let two collection names differ only by case.** Oracle SODA creates two
+  objects per collection: a case-preserved quoted backing table, and a case-FOLDED
+  (uppercased) PUBLIC synonym pointing at it. Two collections whose names differ only by
+  case (e.g. 'Widgets' and 'widgets') cannot coexist: the second CREATE COLLECTION
+  succeeds at the table level but fails at the synonym level with ORA-00955 ('name is
+  already used by an existing object'), because both names fold to the same synonym.
+  USER_OBJECTS also returns both folded and case-preserved identifiers in the same
+  OBJECT_NAME column of one result set, so no per-column case-folding rule can be
+  applied uniformly when reading names back from it. Pick one casing convention per
+  schema; to recover the spelling you stored, read `URI_NAME` from
+  `USER_SODA_COLLECTIONS` rather than parsing `USER_OBJECTS`.
+- **Query `USER_SODA_COLLECTIONS` by column name, not by guesswork.**
+  USER_SODA_COLLECTIONS has no SCHEMA_NAME column, despite that being the obvious name
+  to guess. It is a PUBLIC synonym for XDB.JSON$USER_COLLECTION_METADATA; querying
+  SCHEMA_NAME raises ORA-00904. The real columns are URI_NAME, OBJECT_TYPE,
+  OBJECT_SCHEMA, OBJECT_NAME, CREATED_ON, CREATE_MODE, JSON_DESCRIPTOR — the owning
+  schema is OBJECT_SCHEMA, and JSON_DESCRIPTOR is VARCHAR2(4000), not a CLOB. Name the
+  columns you want rather than `SELECT *` into a positional reader, and treat the
+  descriptor as a string to parse as JSON.
 
 ## Interop
 A collection created here is visible via `db.<coll>.find()` through the Mongo API,

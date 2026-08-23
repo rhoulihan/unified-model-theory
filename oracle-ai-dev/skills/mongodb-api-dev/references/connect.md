@@ -75,6 +75,14 @@ docker exec <container> ords --config /u01/ords config set mongo.tls false
 # then restart the ORDS process (or `docker restart <container>`)
 ```
 
+That restart is load-bearing, not tidiness. On the ADB-Free container
+(measured: adb-free:latest-26ai, ORDS 25.3.2), changing 'mongo.tls' with 'ords
+config set' does not take effect until ORDS restarts, in both directions: after
+setting it false with no restart the port-27017 listener still required TLS, and
+after later setting it back to true the listener stayed plaintext until the next
+restart. Tooling that toggles mongo.tls must restart ORDS or the change will
+appear to be silently ignored.
+
 ORDS then logs `Oracle API for MongoDB listening on port: 27017` with an
 `ssl=false` connection-string template, and both mongosh and the Java driver
 connect with **no certificate work at all**. The setting survived a

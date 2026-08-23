@@ -21,6 +21,24 @@
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# Claude Code substitutes ${...} in .mcp.json only when this repo is running as an
+# INSTALLED plugin. Opened as a plain project, the placeholders arrive verbatim, so a
+# variable can be set and still be meaningless — `CLAUDE_PLUGIN_DATA` literally equal to
+# the string "${CLAUDE_PLUGIN_DATA}". The `:-` fallbacks below then never fire, because
+# the value is non-empty, and SQLcl installs into a directory named after the unexpanded
+# variable in whatever directory happens to be current. Two of those were found in the
+# wild at 128 MB and 155 MB, inside unrelated git repos.
+#
+# Unset anything still carrying a placeholder, so "outside the plugin runtime" takes the
+# path it was always documented to take.
+for _var in SQLCL_PATH CLAUDE_PLUGIN_DATA TNS_ADMIN SQLCL_HOME; do
+  # shellcheck disable=SC2016  # the un-expanded '${' is precisely what we are looking FOR
+  case "${!_var:-}" in
+    *'${'*|*'$('*) unset "${_var}" ;;
+  esac
+done
+unset _var
+
 TARGET="${SQLCL_HOME:-${CLAUDE_PLUGIN_DATA:-${HOME}/.oracle-ai-dev}/sqlcl}"
 BUNDLED="${TARGET}/sqlcl/bin/sql"
 LOCK="${TARGET}.lock"
