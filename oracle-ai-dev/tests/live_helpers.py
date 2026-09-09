@@ -39,24 +39,67 @@ def ords_logtail(lines: int = 40) -> str:
     return (out.stdout + out.stderr).strip()
 
 
+# Oracle's DEFAULT profile locks an account after this many failed logins. SYSTEM
+# boots OPEN under DEFAULT, so a poller that retries a PASSWORD login through the
+# first-boot ORA-01017 window locks the very account it is waiting for — and every
+# later attempt then fails ORA-28000, including ones carrying the right password.
+# Measured on database/free:latest (23.26.0): ORA-01017 x10, then ORA-28000, and
+# the correct password rejected from then on. That is what turned an unchanged
+# commit from green (2026-09-05) to red (09-06, 09-07).
+FAILED_LOGIN_ATTEMPTS = 10
+_PASSWORD_ATTEMPTS = 5          # comfortably under the limit, with room to spare
+
+DB_OPEN_SQL = ("SET HEAD OFF PAGES 0 FEED OFF\n"
+               "SELECT 'DB_OPEN' FROM v$instance WHERE status='OPEN';")
+
+
+def sqlplus_sysdba(container_db: str, sql: str) -> str:
+    """Bequeath connection inside the container — no password crosses the wire.
+
+    Used for readiness polling precisely because it CANNOT increment the failed
+    login counter, however long first boot takes.
+    """
+    return subprocess.run(
+        ["docker", "exec", "-i", container_db, "sqlplus", "-S", "/", "as", "sysdba"],
+        input=sql, capture_output=True, text=True, timeout=90).stdout
+
+
 def wait_db_login(container_db: str, conn: str = _DEFAULT_CONN,
-                  timeout: int = 300, probe=None) -> None:
+                  timeout: int = 300, probe=None, open_probe=None) -> None:
     """Block until the credentials actually WORK, or raise with the last output.
 
-    Healthy is necessary, not sufficient: on a slow runner the container
-    reports healthy while first-boot init is still setting ORACLE_PWD, and an
-    immediate system login gets ORA-01017 (the nightly-only race — never seen
-    on a fast local machine). Poll a real login and treat the denial as
-    "still initializing". `probe` is injectable for offline tests.
+    Healthy is necessary, not sufficient: on a slow runner the container reports
+    healthy while first-boot init is still setting ORACLE_PWD, and an immediate
+    system login gets ORA-01017. So wait out that window WITHOUT spending password
+    attempts — poll `/ as sysdba`, which needs no password — and only then try the
+    real login, a handful of times, bailing out at once on ORA-28000 because a
+    locked account cannot be retried into working. Both probes are injectable for
+    offline tests.
     """
+    deadline = time.time() + timeout
+    if open_probe is None and probe is None:
+        open_probe = lambda: sqlplus_sysdba(container_db, DB_OPEN_SQL)   # noqa: E731
+    if open_probe is not None:
+        while time.time() < deadline:
+            if "DB_OPEN" in open_probe():
+                break
+            time.sleep(5)
+
     run = probe or (lambda: sqlplus(
         container_db, "SET HEAD OFF PAGES 0 FEED OFF\nSELECT 'LOGIN_OK' FROM dual;", conn))
-    deadline = time.time() + timeout
     last = ""
-    while time.time() < deadline:
+    for _ in range(_PASSWORD_ATTEMPTS):
+        if time.time() >= deadline:
+            break
         last = run()
         if "LOGIN_OK" in last:
             return
+        if "ORA-28000" in last:
+            raise AssertionError(
+                "database account is LOCKED (ORA-28000) — retrying cannot help. "
+                f"Oracle's DEFAULT profile locks after {FAILED_LOGIN_ATTEMPTS} "
+                "failed logins, so this is usually a poller that hammered the "
+                f"first-boot window. last output:\n{last[-500:]}")
         time.sleep(5)
     raise AssertionError(
         f"database login not accepted within {timeout}s — first-boot init may "

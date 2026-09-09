@@ -244,6 +244,17 @@ before creation, not by letting `CREATE` fail.
 
 ## Write-path gates
 
+
+The engine is looser than this gate, and the difference is measured rather
+than assumed: In Oracle 26ai, a JSON Relational Duality view rooted at table T
+can nest T again under a child array via @link (to: [FK_COL]) on a
+self-referencing FK on T; the engine accepts the CREATE and the resulting view
+is readable, even though the oracle-ai-dev plugin's own duality-view validator
+(gate 11) rejects/flags this pattern — the validator is stricter than the
+actual engine here. Treat the blocker as unconfirmed-strict until someone
+reproduces the CREATE here; it may be the gate that needs loosening, not the
+model.
+
 ### Gate 12 — Read-only by default; DML is a per-table opt-in
 
 **RULE** — Design every view read-only first; grant INSERT/UPDATE/DELETE per
@@ -319,6 +330,18 @@ Which entities get a projection, which fields each carries, and which tables may
 write are three distinct least-privilege layers — projection scope *is*
 authorization, a framing developed in the authors' converged-database book
 project. The gates below make it checkable.
+
+
+The same hole is open through the Mongo lane, so the rule is not just about
+our generated datalayer. Oracle's API for MongoDB's `replaceOne` against a
+JSON Relational Duality View performs no optimistic-concurrency check when the
+document's `_metadata` (ETag) field is stripped before the call — the write is
+accepted unconditionally and silently overwrites the current row. Concurrency
+protection only triggers when `_metadata` is present with a mismatched ETag,
+in which case the write correctly fails with `ORA-42699: ... The ETAG of
+document with ID '...' in the database did not match the ETAG passed in.`
+Applications must explicitly preserve/pass `_metadata` on every replace —
+concurrency protection is opt-in by payload shape, not enforced by default.
 
 ### Gate 17 — Entity views plus a small, named composite set
 

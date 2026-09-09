@@ -16,6 +16,36 @@ updatability, so these are not allowed in the view definition:
 - `UNION` / set operators, and many multi-table shapes beyond simple parent/child
   nesting.
 
+A `@NOCHECK` nested singleton is a fourth thing it cannot express, and it only
+shows up on the write. A JSON-relational duality view with a `@NOCHECK` nested
+singleton whose foreign key is NULL renders that nested object as `{}` on
+read, but writing the unmodified document back fails with ORA-40943 (nested
+object's primary key required) because Oracle demands the nested PK on write
+despite omitting it on read; there is no client-side workaround (stripping the
+`{}` before write, or replaying the equivalent plain SQL, both still fail), so
+treat it as a modeling constraint rather than a bug to code around.
+
+Shredding one back into rows is the other trap, and this one is a performance
+cliff rather than an error. In Oracle 26ai, a JSON_TABLE-shred query that
+joins a JSON Relational Duality view to a CTE on JSON_VALUE(data,'$._id')
+starts on a keyed access plan (one document per matched key) and is then
+re-optimized by statistics feedback into a full assembly of every duality-view
+document plus a semi-join, measured ~30x slower (1.2 s -> 32 s; 3.5M buffer
+gets vs 122K). Root cause: the optimizer has no cardinality statistics for a
+JSON_TABLE shred over a duality-view document (E-Rows 1 per document vs ~40K
+actual), so feedback from the first run re-costs the per-key nested loop as
+expensive and prefers one pass over the whole view, whose per-document
+assembly it does not cost. The flip is not permanent: a third parse, fed back
+again from the slow plan's own misestimate, reselects the keyed plan (child
+cursors 0 -> 1 -> 2, plan hash returns to the original, is_reoptimizable = N).
+But any cursor that stays open or cached after obtaining the slow plan keeps
+it (PL/SQL cursor cache, JDBC statement cache, pooled connections) — so
+production latency is bimodal across connections rather than uniformly slow,
+and the fix is structural (do not shred documents to answer a relational
+question); gathering statistics or hinting one cursor does not address it.
+Rewriting the join predicate as a nested-path JSON_EXISTS on the view keeps
+the keyed plan on every parse.
+
 ## The rule
 - **Relational shape wins → lean into a duality view** (keeps the document API over
   write-efficient tables).

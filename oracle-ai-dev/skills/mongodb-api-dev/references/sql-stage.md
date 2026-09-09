@@ -76,6 +76,18 @@ Limits worth knowing: a duality view cannot be created through the API
 which index form serves both lanes (the measured version lives in the
 [modeling optimization reference](../../oracle-data-modeling/references/optimization.md)).
 
+Binds behave differently in this position, and the failures are type errors
+rather than syntax errors. A sole-stage $sql aggregation pipeline stage
+against the Oracle API for MongoDB accepts DML (not just SELECT) when given a
+named-bind map ({name: value}); the same named bind may be reused multiple
+times, the statement runs inside the driver's ClientSession transaction, and
+it returns [{result: n}]. A positional-bind array fails if a placeholder index
+is reused, raising ORA-17041 (Missing IN or OUT parameter at index: N). PL/SQL
+blocks execute through this stage but OUT binds are refused with ORA-06550 /
+PLS-00382 (expression is of wrong type); get an existence or count result via
+a preceding SELECT COUNT(*) instead of an OUT bind. Unquoted column aliases in
+$sql results come back uppercased.
+
 ## The plan is visible from the Mongo lane
 
 `getIndexes()` lists SQL-created indexes beside Mongo-created ones, and

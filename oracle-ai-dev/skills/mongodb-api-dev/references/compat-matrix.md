@@ -42,6 +42,24 @@ different story — Oracle JSON Schema is a real target; see
 our gap-3 runtime probe on 26ai Free saw it rejected — the two signals disagree;
 re-probe before relying on it.)
 
+Over a duality view the surface narrows again, and the first failure is silent
+rather than loud. Equality filters on a CHAR(1) column through the Oracle API
+for MongoDB over a JSON Relational Duality view return zero rows: the driver
+rewrites the predicate to .stringOnly() == $B type(strict) and the execution
+plan shows filter(NULL IS NOT NULL), so it matches nothing. $ne and $regex on
+the same column work correctly and still use base-table indexes. $type is
+unsupported on duality-view collections (error code 3038: 'Operator $type is
+not supported for duality view collections'). Workaround: filter the CHAR flag
+client-side, or invert equality to $ne when the column is CHECK-constrained to
+two values.
+
+The `$type` half of that is worth separating out, because it is the one
+operator here that is not broken everywhere — it is specifically the duality
+surface that refuses it. The Oracle API for MongoDB's `$type` query operator
+fails against JSON Relational Duality view collections with error code 3038
+('Operator $type is not supported for duality view collections'), even though
+`$type` works on ordinary (non-duality) document collections.
+
 ## Version gating — which database is behind the API matters
 
 Oracle's own matrix gates features by database release, and one gate is

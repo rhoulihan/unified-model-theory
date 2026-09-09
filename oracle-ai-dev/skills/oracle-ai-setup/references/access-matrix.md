@@ -16,6 +16,12 @@ through these APIs. Generate ready-to-run connection code with
   is not**: it is ODPI-C, so `godror-go.go` needs Oracle Instant Client (`basiclite` has
   no `sqlplus`; on Ubuntu 24.04+/Debian trixie+ symlink `libaio.so.1` → `libaio.so.1t64`;
   register via `/etc/ld.so.conf.d/` + `ldconfig`, not `LD_LIBRARY_PATH`).
+- **JDBC pooling** — Oracle UCP (Universal Connection Pool) must be paired with an ojdbc
+  driver from the exact same release train. ucp11 23.6.0.24.10 with ojdbc11 23.9.0.25.07
+  fails every connection borrow with "cannot resolve or generate proxy" (unaffected by
+  `--add-opens`); downgrading UCP alone to 23.4 instead fails with `NoSuchFieldError:
+  TransactionState.TRANSACTION_STARTED`. Fix: pin both ucp and ojdbc to the same matched
+  version in the build (e.g. one parent POM property pair), not independently.
 - **MongoDB API** — served by ORDS; TLS on by default (self-signed locally →
   `--tlsAllowInvalidCertificates` / `tlsAllowInvalidCertificates=true`). The URI
   needs `authMechanism=PLAIN&authSource=$external&tls=true&retryWrites=false&loadBalanced=true`.
