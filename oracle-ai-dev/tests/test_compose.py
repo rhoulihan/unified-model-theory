@@ -26,3 +26,26 @@ def test_ords_config_is_on_a_persistent_volume(repo_root: Path):
     # and the volume must be declared, not a stray bind
     vols = compose.split("volumes:")[-1]
     assert re.search(r"\bords[-_]?config\b", compose), compose[-200:]
+
+
+def test_ords_gets_the_schema_password_the_installer_demands(repo_root: Path):
+    """ORDS 26.2.3 aborts its install without ORACLE_USER_PWD.
+
+    Nightly 2026-09-09 (run 34350617056): the ords image published 09-08 made
+    ORACLE_USER_PWD mandatory. Its entrypoint's _get_ords_user_pwd() now returns
+    1 the moment that variable is empty:
+
+        INFO : Installing The Oracle REST Data Services 26.2.3.
+        ERROR: Required variable ORACLE_USER_PWD is missing or empty. Aborting.
+
+    The guard fires BEFORE the fallback branches that still handle "no password
+    supplied" (`elif [[ -z "$ORACLE_USER_NAME" ]] && [[ -z "$ORACLE_USER_PWD" ]]`
+    -> sys/${ORACLE_PWD}/...), which is the path this compose used to take with
+    ORACLE_PWD alone. So ORDS never installs, no package appears in the database,
+    and every Mongo-API live test times out waiting for readiness.
+    """
+    compose = (repo_root / "assets/compose/db-ords.compose.yml").read_text()
+    ords = compose.split("  ords:", 1)[-1]
+    assert "ORACLE_USER_PWD" in ords, (
+        "the ords service does not set ORACLE_USER_PWD — the 26.2.3+ entrypoint "
+        "aborts its install without it, so ORDS never reaches the database")

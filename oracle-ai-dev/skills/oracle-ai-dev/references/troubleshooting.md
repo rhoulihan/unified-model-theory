@@ -19,6 +19,26 @@ The errors developers actually hit on Oracle AI Database 26ai Free, each verifie
 | **ORA-29833** | Oracle Text index on the **slim** image (Text stripped). | Use the full `database/free` image, not `-lite`/slim. |
 | **QSM-00794** | SQL Access Advisor on a SYS-owned table. | Run advisors as a regular app user against your own objects. |
 
+## ORDS surfaces on Autonomous Database
+
+Copying an etag straight out of curl is the trap here, because the value
+arrives already quoted. For ORDS AutoREST ETag-based concurrency control,
+`curl -w '%header{etag}'` returns the etag value WITH its surrounding double
+quotes still attached. Passing that raw value into an If-Match header
+double-quotes it and the engine raises ORA-42626 (surfacing as HTTP 555).
+Strip the quotes first (e.g. `tr -d '"'`) — If-Match must carry exactly one
+quoted hex string.
+
+Getting into APEX on a wallet-less ADB is a different route than on-premises,
+and the workspace login you are looking for is not there. On Oracle Autonomous
+AI Database, every APEX entry point (/ords/apex, /ords/f?p=4550:1,
+/ords/f?p=4550:20, and the workspace-sign-in path) 302-redirects
+unauthenticated requests to the ADB database sign-in gateway
+(/adb/auth/v1/connect/login), which has only username+password fields. There
+is no reachable APEX workspace sign-in page with a workspace-name field;
+workspace users authenticate with username+password first and pick their
+workspace on a following page.
+
 ## Mongo API notes
 - Vector/text search and change streams don't work through the Mongo API on Free —
   route vector/text to native SQL; change streams are a deferred placeholder.

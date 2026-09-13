@@ -1,12 +1,15 @@
 from pathlib import Path
 
 # The 12 skills the spec defines (S0-S11), plus the mneme-generated fact
-# index (machinery of the knowledge-plugin adoption, not a spec skill).
+# index (machinery of the knowledge-plugin adoption, not a spec skill), plus
+# two skills adopted from a knowledge harvest (ADB's DynamoDB-compatible API
+# and headless ORDS REST-Enabled SQL) — capabilities the original spec predates.
 EXPECTED_SKILLS = {
     "oracle-ai-dev", "oracle-ai-setup", "sqlcl-mcp-setup", "oracle-data-modeling",
     "sql-json-dev", "json-duality-dev", "mongodb-api-dev", "soda-dev",
     "vector-rag-dev", "ai-agent-dev", "query-craft", "query-tuning",
     "knowledge-index",
+    "adb-dynamodb-api", "ords-rest-sql-headless-adb",
 }
 
 

@@ -27,6 +27,11 @@ services:
       DBPORT: "1521"
       DBSERVICENAME: FREEPDB1
       ORACLE_PWD: ${ORACLE_PWD:-devpassword}
+      # ORDS 26.2.3+ REQUIRES this: its entrypoint aborts the install outright
+      # ("Required variable ORACLE_USER_PWD is missing or empty") before reaching
+      # the fallback that used to derive the ORDS schema password from ORACLE_PWD
+      # alone. Same value keeps one dev password for the whole local stack.
+      ORACLE_USER_PWD: ${ORACLE_PWD:-devpassword}
     volumes:
       # ORDS installs itself into the DATABASE (persisted in `oradata`) but writes its
       # CONFIG to the container filesystem. Leave that ephemeral and the stack works

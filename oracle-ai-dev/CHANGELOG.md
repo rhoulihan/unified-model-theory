@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.6.0 — 2026-09-13
+
+Two new skills, two CI failures whose causes were worth writing down, and a
+knowledge round that ended with every captured fact filed into the skill whose
+work it belongs to.
+
+### New skills
+- **`adb-dynamodb-api`** — running a DynamoDB workload or AWS SDK against
+  Autonomous Database: enabling the API with the `adb$feature` tag (it only
+  takes effect as an *update*, never in the create call), minting access keys,
+  and the three undocumented client settings that decide whether it works at
+  all — the SigV4 signing region is `us-west-2` whatever region the database is
+  in, `ConsumedCapacity` returns a non-null object with a null field (an NPE
+  that can make every request look failed), and provisioned capacity is capped
+  near 9,000 units cumulatively across tables. On the Developer tier
+  `CreateTable` returns 200/CREATING and never creates the table.
+- **`ords-rest-sql-headless-adb`** — driving a wallet-less Autonomous Database
+  from scripts or CI by POSTing SQL to ORDS REST-Enabled SQL, with the
+  session-scope trap that splits `EXPLAIN PLAN` from `dbms_xplan.display()`.
+
+### Fixed
+- **The live tier's login poller was locking the account it waited for.**
+  Oracle's DEFAULT profile locks after 10 failed logins and SYSTEM boots OPEN
+  under it, so polling a *password* login through the first-boot ORA-01017
+  window locked SYSTEM once boot took longer than ~50s — after which the
+  correct password was refused too. Readiness now waits on a bequeath
+  `/ as sysdba` probe, which carries no password and cannot touch the counter,
+  then tries the real login at most five times and stops at once on ORA-28000.
+- **ORDS 26.2.3 aborts its install without `ORACLE_USER_PWD`.** The image
+  rebuilt 2026-09-08 made that variable mandatory; its entrypoint now fails
+  ahead of the fallback that derived the ORDS schema password from
+  `ORACLE_PWD` alone, so ORDS silently never installed and every Mongo-API live
+  test timed out on readiness. The compose sets it alongside `ORACLE_PWD`.
+
+### Knowledge
+- 18 facts captured, reviewed and filed across 12 skills — including the
+  MongoDB Java driver's TLS trust model, the ADB-Free two-certificate trap,
+  SQL/JSON `==` being type-lax where mongosh is strict, ORDS AutoREST etag
+  quoting (ORA-42626 / HTTP 555), ONNX ranking parity between Free and
+  Autonomous, and two defects in this plugin's own MCP wiring.
+
 ## 0.5.0 — 2026-08-23
 
 The plugin becomes a mneme knowledge repo, and a customer migration engagement

@@ -24,6 +24,14 @@ mongodb://USER:PASSWORD@localhost:27017/USER?authMechanism=PLAIN&authSource=$ext
   connection that presents as an auth or TLS error. Set `MONGO_PORT` per stack and
   connect by explicit port.
 
+A password that came out of an Oracle console usually cannot be pasted into
+the URI as-is. mongosh rejects an Oracle MongoDB-API connection URI with
+'MongoParseError: Password contains unescaped characters' when the DB password
+contains URI-reserved characters such as # / : ? [ ] @ — these must be
+percent-encoded in the URI (e.g. # -> %23). Oracle-generated passwords
+routinely contain such characters, and the error message does not name which
+character is at fault.
+
 ## TLS from Java is a different problem
 `--tlsAllowInvalidCertificates` above is **mongosh-only advice**. In the MongoDB
 **Java** driver the connection string cannot relax certificate trust at all
@@ -139,6 +147,16 @@ lanes share one index (field-verified, 2026):
   collection breaks on both paths.
 - Never build on internal/undocumented columns or byte layouts — if the query
   needs one to work, it is not shippable; use the documented forms above.
+
+Naming across the two lanes is looser than it looks, and case is where it
+bites. Oracle auto-creates an opposite-case SQL SYNONYM in both directions for
+objects shared between the MongoDB API and SQL: a Mongo-created collection
+like 'stores' also gets an uppercase STORES synonym, and a SQL-created table
+like ORDERS gets a lowercase 'orders' synonym — so
+stores/STORES/"stores"/"STORES" all resolve to the same object, and db.orders
+in mongosh binds to a SQL-created ORDERS table. Quoted-lowercase naming for
+Mongo-created collections is therefore a style convention, not a technical
+requirement; the commonly repeated claim that you must quote them is false.
 
 ## Sources
 - Oracle Database API for MongoDB (26ai) —

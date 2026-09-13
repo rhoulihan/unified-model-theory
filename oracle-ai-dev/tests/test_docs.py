@@ -5,7 +5,8 @@ from pathlib import Path
 
 SKILLS = ["oracle-ai-setup", "sqlcl-mcp-setup", "oracle-data-modeling",
           "sql-json-dev", "json-duality-dev", "mongodb-api-dev", "soda-dev",
-          "vector-rag-dev", "ai-agent-dev", "query-craft", "query-tuning"]
+          "vector-rag-dev", "ai-agent-dev", "query-craft", "query-tuning",
+    "adb-dynamodb-api", "ords-rest-sql-headless-adb"]
 
 
 def test_readme_covers_the_system(repo_root: Path):

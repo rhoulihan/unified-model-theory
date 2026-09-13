@@ -18,6 +18,8 @@ to the matching depth.
 | Documents — duality | `json-duality-dev` | One dataset must serve both relational and document consumers. |
 | Documents — Mongo API | `mongodb-api-dev` | You run a MongoDB app/driver/mongosh against Oracle, or migrate one. |
 | Documents — in-DB | `soda-dev` | You do document CRUD/QBE from PL/SQL, MLE JavaScript, or SQLcl. |
+| Documents — DynamoDB API | `adb-dynamodb-api` | You run a DynamoDB app or AWS SDK against Autonomous Database, or migrate one. |
+| Headless SQL on ADB | `ords-rest-sql-headless-adb` | You must run SQL against a wallet-less ADB from a script or CI, with no SQLcl. |
 | Vector & RAG | `vector-rag-dev` | You add embeddings, semantic/hybrid search, or RAG. |
 | AI agents | `ai-agent-dev` | You use Oracle as agent memory, knowledge, and tools. |
 | Write queries | `query-craft` | You author SQL, SQL/JSON path, or graph queries. |

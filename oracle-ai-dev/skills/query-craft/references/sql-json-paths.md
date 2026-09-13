@@ -23,6 +23,15 @@ FROM order_docs,
   for typed comparisons and indexable predicates.
 - Match the indexed path exactly for a multivalue index to be used.
 
+Translating a Mongo filter is where this one bites, because the same literal
+means something narrower there. In Oracle SQL/JSON path expressions, the ==
+comparison operator is type-lax: $.items[*]?(@.item_id == 1000) also matches
+the string "1000", not just the number 1000. mongosh's arrayFilter {item_id:
+1000} is strict and only matches the number. A SQL/JSON translation of a
+MongoDB update query therefore silently updates more rows than the Mongo
+original unless a type check is added: @.item_id.type() == "number" &&
+@.item_id == 1000. Measured on Oracle AI Database 26ai 23.26.3.2.0.
+
 ## Sources
 - Oracle JSON Developer's Guide (26ai) —
   https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/

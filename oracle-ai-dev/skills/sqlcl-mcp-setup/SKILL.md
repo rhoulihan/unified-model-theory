@@ -59,6 +59,10 @@ launches with **`-R 4`** (restrict level 4) — verified NOT to be the default o
   `JAVA_HOME`/`TNS_ADMIN`/`SQLCL_PATH` are forwarded via `env_vars`.
 - **Windows:** both paths need a POSIX shell (`bash`); otherwise put `sql` on PATH.
 
+When the server will not start at all, the two environment causes — an
+uninherited Java and an empty `TNS_ADMIN` — are in
+[launch failures](references/launch-failures.md).
+
 ## Sources
 - Using the SQLcl MCP Server (26ai) —
   https://docs.oracle.com/en/database/oracle/sql-developer-command-line/

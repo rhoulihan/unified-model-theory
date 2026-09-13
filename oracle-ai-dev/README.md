@@ -125,6 +125,8 @@ should:
 | **json-duality-dev** | "Same data as tables *and* documents" — duality view design and CRUD via SQL, GraphQL, or Mongo API |
 | **mongodb-api-dev** | "Run mongosh/my Mongo driver against Oracle" — compatibility matrix + the three-lane migration framework |
 | **soda-dev** | Document CRUD from *inside* the database (PL/SQL, MLE JS, SQLcl) or bridging one collection across APIs |
+| **adb-dynamodb-api** | "Run my DynamoDB app/AWS SDK against Oracle" — enabling the DynamoDB-compatible API on ADB, key minting, and the undocumented client settings |
+| **ords-rest-sql-headless-adb** | Drive a wallet-less Autonomous Database from scripts/CI by POSTing SQL to ORDS REST-Enabled SQL |
 | **vector-rag-dev** | "Add vector search / RAG" — offline-first, in-database ONNX embeddings on the Free container |
 | **ai-agent-dev** | "Build an agent with Oracle as memory/knowledge/tools" — client-side frameworks or in-DB Select AI |
 | **query-craft** | "Write/translate this query" — SQL, SQL/JSON paths, `GRAPH_TABLE`, Mongo pipeline→SQL; everything plan-checked |
